@@ -134,7 +134,9 @@ class generator:
         if numpy.ndim(cov) == 1:
             Q = numpy.diag(numpy.sqrt(cov))
         else:
-            [w, v] = numpy.linalg.eig(cov)
+            # eigh guarantees real eigenpairs for the symmetric covariance matrix;
+            # eig may return complex values with tiny imaginary parts
+            [w, v] = numpy.linalg.eigh(cov)
             Q = numpy.diag(numpy.sqrt(w)) @ v.T
 
         if na == 1:
