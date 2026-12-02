@@ -66,9 +66,11 @@ class single_channel:
     def E(self, q):
         return 2 * ((2 * numpy.pi * q / self.L) ** 2 + self.m**2) ** 0.5
 
-    # phi(E) + delta(E) = n Pi
     # q = (E^2/4 - m^2)^(1/2) L/(2*Pi)
-    # tan[phi(E)] = - q * Pi^(3/2) / z00(q^2)
+    # tan[phi(E)] = q * Pi^(3/2) / z00(q^2)
+    # quantization condition: phi(E) - delta(E) = n Pi
+    # note: phi has opposite sign w.r.t. Luscher's convention, where
+    # tan[phi_L] = - q * Pi^(3/2) / z00(q^2) and phi_L + delta = n Pi
     def phi(self, E):
         q = self.q(E)
         z00 = self.zeta00(q * q, 0)
@@ -108,7 +110,9 @@ class single_channel:
                 n += 1
 
     # | 2 pi, L > <L, 2pi |  = |2pi,out> R <out, 2pi|
-    # R = q/(16 pi E) / (phi' + delta')
+    # R = q/(16 pi E) / (delta' - phi'), i.e. (phi_L' + delta') in Luscher's convention
+    # FIXME: self.qstar does not exist, R always raises AttributeError;
+    # to be checked whether q is pstar (momentum) or q (dimensionless). Untested.
     def R(self, E, ddelta):
         q = self.qstar(E)
         pref = q / (16 * numpy.pi) / E
