@@ -30,7 +30,7 @@ cov = numpy.array(cov)
 g = numpy.array([-b/(2.0*a*a), 1/(2.0*a)])
 err = numpy.sqrt((g.T @ cov @ g))
 
-assert abs(err-dc) < ddc
+assert abs(err-dc) < 2*ddc  # 2 sigma; 1 sigma fails for ~32% of samples
 
 print("Test assign")
 [v0, e0] = (obsC**2).error()

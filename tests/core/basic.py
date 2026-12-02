@@ -18,7 +18,7 @@ obsA.create('a', data)
 a, da = obsA.error()
 
 assert abs(a - numpy.mean(data)) < 1e-10
-assert abs(da - 0.0055072)<1e-8
+assert abs(da - 0.00554136)<1e-8
 
 a, da = obsA.error(errinfo = {'a': pyobs.errinfo(gamma_bias=False)})
 

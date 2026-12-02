@@ -31,8 +31,26 @@ def find_closest(arr, x0):
     return (numpy.abs(numpy.array(arr) - x0)).argmin()
 
 
+def multiplicity(xmax, lat=None):
+    """
+    Number of Gamma terms entering the summed autocorrelation function for every
+    value of the index `w = 0, ..., xmax-1`.
+    For Monte Carlo chains `w` is the lag `t` and the folded sum over `[-W, W]`
+    contains `t=0` once and `t>0` twice. For master-field data `w` is the squared
+    radius `r^2` and the multiplicity is the number of lattice points in the shell
+    `|x|^2 = r^2` (minimal image convention).
+    """
+    if lat is None:
+        m = 2.0 * numpy.ones(xmax)
+        m[0] = 1.0
+        return m
+    return pyobs.core.mftools.intrsq(
+        numpy.ones(numpy.prod(lat)), pyobs.int_array(lat), xmax
+    )
+
+
 class variance:
-    def __init__(self, n, g, Stau, D, k, fold=False):
+    def __init__(self, n, g, Stau, D, k, mult, fold=False):
         self.D = D
         self.k = k
         self.Stau = Stau
@@ -40,9 +58,16 @@ class variance:
         self.OmegaD = numpy.pi ** (z) / special.gamma(z) * 2
 
         (s, xmax) = numpy.shape(g)
-        mask = numpy.sum(abs(g / g[:, 0][:, None]), axis=0) > 1e-15
+        # rows with g[:,0] == 0 have no fluctuations (e.g. vanishing imaginary part)
+        g0 = numpy.where(g[:, 0] != 0.0, g[:, 0], 1.0)
+        mask = numpy.sum(abs(g / g0[:, None]), axis=0) > 1e-15
+        mask[0] = True
         idx = numpy.arange(len(mask))[mask]
         self.x = [i for i in (idx if fold else numpy.sqrt(idx))]
+        # number of Gamma terms summed in cvar up to (and including) each
+        # element of self.x; only indices with data contribute, i.e. 2W+1 in 1D
+        # without holes in the MC history
+        self.npts = numpy.cumsum(numpy.asarray(mult)[idx])
 
         gg = g[:, idx] / n[:, idx]
 
@@ -85,9 +110,11 @@ class variance:
 
             self.xopt[a] = self.x[i]
             self.var[a, 0] = self.cvar[a, i]
-            self.var[a, 1] = self.cvar[a, i] * self.stat_relerr(self.x[i], a)
+            self.var[a, 1] = self.cvar[a, i] * self.stat_relerr(i, a)
 
-            if self.xopt[a] == self.x[-1]:  # pragma: no cover
+            if (self.cvar[a, 0] != 0.0) and (
+                self.xopt[a] == self.x[-1]
+            ):  # pragma: no cover
                 print(
                     f"Warning: automatic window failed for obs {a}, using {self.xopt[a]}"
                 )
@@ -107,23 +134,19 @@ class variance:
 
             self.xopt[a] = self.x[i]
             self.var[a, 0] = self.cvar[a, i]
-            self.var[a, 1] = numpy.abs(self.cvar[a, i]) * self.stat_relerr(self.x[i], a)
+            self.var[a, 1] = numpy.abs(self.cvar[a, i]) * self.stat_relerr(i, a)
 
-    def stat_relerr(self, r, a):
-        return numpy.sqrt(
-            2.0 * self.OmegaD / (self.D * self.N[a]) * numpy.array(r) ** self.D
-        )
+    def stat_relerr(self, i, a):
+        # Wolff: (d sigma^2 / sigma^2)^2 = 2 (2W+1) / N, generalized to
+        # 2 n / N with n the number of Gamma terms summed in the window;
+        # asymptotically n(r) -> Omega_D r^D / D. `i` is a position (or slice) in self.x
+        return numpy.sqrt(2.0 * self.npts[i] / self.N[a])
 
     def correct_gamma_bias(self):
         for a in range(self.size):
-            # f = self.OmegaD * (self.xopt[a] ** self.D) / (self.N[a] * self.D)
-            # self.var[a] += self.var[a] * f
-            # self.cvar[a, :] += self.cvar[a, :] * f
-            # Gamma -> Gamma + C/N
-            # cumsum(Gamma) -> cumsum(Gamma) + cumsum(C/N)
-            self.cvar[a, :] += (
-                numpy.arange(1, len(self.cvar[a, :]) + 1) * self.var[a, 0] / self.N[a]
-            )
+            # Wolff: Gamma(t) -> Gamma(t) + C/N for every term in the folded sum,
+            # i.e. C_F(W) -> C_F(W) + (2W+1) C/N without holes in the MC history
+            self.cvar[a, :] += self.npts * self.var[a, 0] / self.N[a]
         self.set_opt(self.xopt)
 
     def tauint(self):
@@ -152,7 +175,7 @@ class variance:
             plt.ylabel("covariance")
 
             y = self.cvar[a, :] / self.cvar[a, 0]
-            err = self.stat_relerr(self.x, a)
+            err = self.stat_relerr(slice(None), a)
 
             plt.plot(self.x, y, ".-", color="C0")
             plt.fill_between(
@@ -175,7 +198,7 @@ class variance:
     def cum_var(self):
         dy = numpy.array(self.cvar)
         for a in range(self.size):
-            dy[a, :] *= self.stat_relerr(self.x, a)
+            dy[a, :] *= self.stat_relerr(slice(None), a)
         return [self.x, self.cvar, dy]
 
 
@@ -225,12 +248,13 @@ def init_var(x, name):
         xmax = min(wmax) // gcd
         del wmax
 
-    return [keys, ismf, xmax, rescale]
+    mult = multiplicity(xmax, x.delta[keys[0]].lat if ismf else None)
+    return [keys, ismf, xmax, rescale, mult]
 
 
 class var(variance):
     def __init__(self, x, name, Stau, k):
-        [keys, self.ismf, xmax, rescale] = init_var(x, name)
+        [keys, self.ismf, xmax, rescale, mult] = init_var(x, name)
 
         # union of masks from replicas
         mask = []
@@ -255,15 +279,15 @@ class var(variance):
 
         if self.ismf:
             D = len(x.delta[keys[0]].lat)
-            variance.__init__(self, n, g, Stau, D, k)
+            variance.__init__(self, n, g, Stau, D, k, mult)
         else:
-            variance.__init__(self, n, g, Stau, 1, k, fold=True)
+            variance.__init__(self, n, g, Stau, 1, k, mult, fold=True)
         self.full_size = x.size
 
 
 class covar(variance):
     def __init__(self, x, name):
-        [keys, self.ismf, xmax, rescale] = init_var(x, name)
+        [keys, self.ismf, xmax, rescale, mult] = init_var(x, name)
 
         # union of masks from replicas
         mask = []
@@ -297,9 +321,9 @@ class covar(variance):
         k = 1
         if self.ismf:
             D = len(x.delta[keys[0]].lat)
-            variance.__init__(self, n, g, Stau, D, k)
+            variance.__init__(self, n, g, Stau, D, k, mult)
         else:
-            variance.__init__(self, n, g, Stau, 1, k, fold=True)
+            variance.__init__(self, n, g, Stau, 1, k, mult, fold=True)
         self.full_size = x.size
 
     def covar(self):

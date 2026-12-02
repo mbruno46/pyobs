@@ -8,7 +8,7 @@ res = pyobs.load(fname)
 [v, e] = pyobs.remove_tensor(res).error()
 
 assert abs(v-1.12207286) < 1e-8
-assert abs(e-0.01189337) < 1e-8
+assert abs(e-0.01190951) < 1e-8
 
 rng = pyobs.random.generator('io')
 nrep = 100

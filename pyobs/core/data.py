@@ -71,7 +71,9 @@ def conv_ND(data, idx, lat, xmax, a=0, b=None):
     rescale = 1
     for index in [a, b]:
         if index is not None:
-            f = np.max(data[index, :])
+            f = np.max(np.abs(data[index, :]))
+            if f == 0.0:  # no fluctuations, e.g. vanishing imaginary part
+                f = 1.0
             rescale *= f
             aux += [create_fft_data(data[index, :] / f, idx, shape, fft_ax)]
 
