@@ -14,13 +14,21 @@ Added
 Fixed
  * BDIO format has bug for python>=3.10 (see tests failures, for now removed from test suite)
 
-[1.5.4] - in preparation
+[1.5.4] - 02.12.2026
+++++++++++++++++++++
 
 Added
- * added tensormap class, including IO
+ * tensormap class, including IO (.pyobs format)
+ * `pyobs.optimize.trapezoid` for numerical integration of observables
 
 Fixed
- * more stable chiexp calculation
+ * more stable chiexp calculation; fits no longer abort if chiexp fails
+ * chiexp for combined fits (badly conditioned Hessian)
+ * compatibility with newer numpy versions (numpy.isin, python 3.13)
+
+Changed
+ * minimum supported python version is 3.10; tested versions are 3.10 and 3.13
+ * test scripts renamed to avoid shadowing stdlib modules (math, json, xml)
 
 [1.5.3] - 18.04.2025
 ++++++++++++++++++++
