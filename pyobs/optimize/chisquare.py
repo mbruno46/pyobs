@@ -381,7 +381,7 @@ class mfit:
             n = self.csq[i].n
 
             C = yobs[i].covariance_matrix(errinfo)[0]
-            w, _ = numpy.linalg.eig(C @ self.csq[i].PP)
+            w, _ = pyobs.utils.eig(C @ self.csq[i].PP)
             w -= self.c2 / n
 
             cexp += rng.sample_normal(n * nmc).reshape(nmc, n) ** 2 @ w

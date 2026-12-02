@@ -55,7 +55,7 @@ class interpolate:
             f"Unexpected observable with shape ${x.shape} not matching size of x",
         )
         M = pyobs.double_array([[x[i] ** k for k in range(N)] for i in range(N)])
-        w = numpy.linalg.eig(M)[0]
+        w = pyobs.utils.eig(M)[0]
         pyobs.assertion(
             abs(max(w) / min(w)) < 1e16,
             f"Singular matrix; decrease number of points from {N}",

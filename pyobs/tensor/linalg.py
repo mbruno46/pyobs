@@ -83,7 +83,7 @@ def eig(x):
     if numpy.any(numpy.abs(x.mean - x.mean.T) > 1e-10):  # pragma: no cover
         raise pyobs.PyobsError("Unexpected non-symmetric matrix: user eigLR")
 
-    [w, v] = numpy.linalg.eig(x.mean)
+    [w, v] = pyobs.utils.eig(x.mean)
 
     # d l_n = (v_n, dA v_n)
     gw = pyobs.gradient(lambda x: numpy.diag(v.T.conj() @ x @ v), x.mean)
@@ -132,11 +132,11 @@ def eigLR(x):
         )
 
     # left and right eigenvectors
-    [l, v] = numpy.linalg.eig(x.mean)
+    [l, v] = pyobs.utils.eig(x.mean)
     idx = numpy.argsort(l)
     v = v[:, idx]
 
-    [l, w] = numpy.linalg.eig(x.mean.T)
+    [l, w] = pyobs.utils.eig(x.mean.T)
     idx = numpy.argsort(l)
     l = l[idx]
     w = w[:, idx]

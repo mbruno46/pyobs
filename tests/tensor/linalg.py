@@ -25,7 +25,7 @@ assert numpy.all(numpy.fabs(e0-e1) < 1e-10)
 
 # check eigenvalues, both symmetric and non-symmetric cases
 def func(x):
-    return numpy.linalg.eig(x)[0]
+    return pyobs.utils.eig(x)[0]
 
 omatsym = (omat + pyobs.transpose(omat))*0.5
 g = pyobs.num_grad(omatsym, func)
@@ -46,7 +46,7 @@ assert numpy.all(numpy.fabs(e0-e1) < 1e-10)
 
 # check right eigenvectors, both symmetric and non-symmetric cases
 def func(x):
-    return numpy.linalg.eig(x)[1]
+    return pyobs.utils.eig(x)[1]
 
 omatsym = (omat + pyobs.transpose(omat))*0.5
 g = pyobs.num_grad(omatsym, func)
@@ -67,7 +67,7 @@ assert numpy.all(numpy.fabs(e0-e1) < 1e-10)
 
 # check left eigenvectors
 def func(x):
-    return numpy.linalg.eig(x.T)[1]
+    return pyobs.utils.eig(x.T)[1]
 
 g = pyobs.num_grad(omat, func)
 g0 = pyobs.gradient(g)

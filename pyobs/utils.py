@@ -62,6 +62,18 @@ class PyobsError(Exception):
     pass
 
 
+def eig(a):
+    """
+    Internal wrapper for the eigenvalues and right eigenvectors of a square array.
+    Real arrays are returned when all eigenvalues are real, complex otherwise
+    (`numpy.linalg.eig` always returns complex arrays since numpy 2.5).
+    """
+    w, v = numpy.linalg.eig(a)
+    if numpy.iscomplexobj(w) and numpy.all(w.imag == 0):
+        return w.real, v.real
+    return w, v
+
+
 def assertion(condition, message):
     if not condition:
         stk = inspect.stack()[1]
