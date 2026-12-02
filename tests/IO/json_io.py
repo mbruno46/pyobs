@@ -10,7 +10,7 @@ test.create('test',data.flatten(),icnfg=range(0,3000*4,4),rname='rep1',shape=(2,
 
 test.add_syst_err('syst. err',[0.01,0.01])
 
-p=os.path.realpath(__file__)[:-7]
+p=os.path.dirname(os.path.realpath(__file__)) + "/"
 data = numpy.loadtxt(f'{p}../core/mfield-32x32x32-obs.txt.gz')
 mfobs = pyobs.observable()
 mfobs.create(f'test-mfield',data,lat=[32,32,32])
