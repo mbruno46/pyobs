@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools","numpy"]
+requires = ["setuptools>=77","numpy"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -8,12 +8,12 @@ authors = [
     {name = "Mattia Bruno", email = "mattia.bruno@cern.ch"},
 ]
 description = "A Python library to analyse (auto) correlated data"
-license = {text = "GPL-2.0-only"}
+license = "GPL-2.0-or-later"
+license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.10"
 classifiers=[
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: GNU GPLv2",
     "Operating System :: OS Independent",
 ]
 dependencies = [
