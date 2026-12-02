@@ -18,7 +18,8 @@ Fixed
 ++++++++++++++++++++++++
 
 Fixed
- * random.markov_chain: eigh for covariance (complex data on some LAPACK builds)
+ * compatibility with numpy>=2.5 (linalg.eig always returns complex arrays)
+ * random.markov_chain: eigh for covariance matrix
  * error of the error vanishing at W=0; counts the Gamma terms in the window (2W+1 in 1D)
  * Gamma-bias correction: C_F(W)(1+(2W+1)/N) as in Wolff, was (W+1); holes in MC history
  * crash in error() for observables (or components) without fluctuations
