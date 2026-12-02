@@ -19,6 +19,16 @@ Interpolation
 
    interpolate
 
+Integration
+-----------
+
+.. currentmodule:: pyobs.optimize
+
+.. autosummary::
+   :toctree: generated
+
+   trapezoid
+
 Root Finding
 ------------
 

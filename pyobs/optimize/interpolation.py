@@ -22,7 +22,7 @@
 import numpy
 import pyobs
 
-__all__ = ["interpolate"]
+__all__ = ["interpolate", "trapezoid"]
 
 
 class interpolate:
@@ -106,3 +106,41 @@ class interpolate:
             return [x**i for i in range(self.k)]
 
         return pyobs.optimize.root_scalar(self.coeff, f, dfx, dfa, bracket=bracket)
+
+
+def trapezoid(y, x):
+    """
+    Integrates `y(x)` with the composite trapezoidal rule.
+
+    Parameters:
+       y (observable or array): values of the integrand, one-dimensional,
+          with the same length as `x`
+       x (array or observable): integration points (not necessarily equally
+          spaced), one-dimensional
+
+    Returns:
+       observable or float: the integral
+       :math:`\\sum_{i=0}^{N-2} \\frac{1}{2} (y_{i+1}+y_i)(x_{i+1}-x_i)`.
+       It is an observable if either `y` or `x` is an observable.
+
+    Notes:
+       The error from the discretization of the integral is not included.
+
+    Examples:
+       >>> x = numpy.linspace(0, 1, 11)
+       >>> I = pyobs.optimize.trapezoid(yobs, x)
+       >>> print(I)
+    """
+    pyobs.assertion(
+        len(x.shape) == 1,
+        f"Unexpected x-axis with shape {x.shape}; only vectors supported",
+    )
+    pyobs.assertion(
+        y.shape == x.shape,
+        f"Shapes of y {y.shape} and x {x.shape} do not match",
+    )
+    dx = x[1:] - x[:-1]
+    s = 0.5 * (y[1:] + y[:-1]) * dx
+    if isinstance(s, pyobs.observable):
+        return pyobs.sum(s)
+    return numpy.sum(s)
