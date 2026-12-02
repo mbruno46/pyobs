@@ -5,6 +5,10 @@ runner=$1
 dir=${BASH_SOURCE%/*}
 cd $dir/..
 
+# non-interactive matplotlib backend: plotting code is executed, but
+# plt.show() does not open windows that block the test suite
+export MPLBACKEND=Agg
+
 failed=()
 for f in `ls ./tests/*/*py`
 do
