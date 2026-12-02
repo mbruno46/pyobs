@@ -32,7 +32,7 @@ for f in flist:
     g = pyobs.num_grad(mat, numpy.__dict__[f])
     g0 = pyobs.gradient(g)
     [v1, e1] = pyobs.derobs([mat], mean, [g0]).error()
-    assert numpy.all(numpy.fabs(e1-e0) < 2e-9)
+    assert numpy.all(numpy.fabs(e1-e0) < 1e-6 * e0)  # num_grad vs analytic, relative
     
 mat = pyobs.reshape(corr, (T//8,T//8))
 flist = ['besselk']
