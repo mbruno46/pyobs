@@ -14,6 +14,15 @@ Added
 Fixed
  * BDIO format has bug for python>=3.10 (see tests failures, for now removed from test suite)
 
+[1.5.5] - in preparation
+++++++++++++++++++++++++
+
+Fixed
+ * random.markov_chain: eigh for covariance (complex data on some LAPACK builds)
+ * error of the error vanishing at W=0; counts the Gamma terms in the window (2W+1 in 1D)
+ * Gamma-bias correction: C_F(W)(1+(2W+1)/N) as in Wolff, was (W+1); holes in MC history
+ * crash in error() for observables (or components) without fluctuations
+
 [1.5.4] - 02.12.2026
 ++++++++++++++++++++
 
