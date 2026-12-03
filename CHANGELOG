@@ -11,8 +11,8 @@ Added
  * jackknife error support
  * exponential tail
 
-[1.5.5] - in preparation
-++++++++++++++++++++++++
+[1.5.5] - 03.12.2026
+++++++++++++++++++++
 
 Fixed
  * compatibility with numpy>=2.5 (linalg.eig always returns complex arrays)
@@ -22,6 +22,7 @@ Fixed
  * crash in error() for observables (or components) without fluctuations
  * BDIO load with numpy>=2.5; test re-enabled
  * mfit.pvalue bug fix (PR #6)
+ * qft: bug fixes
 
 [1.5.4] - 02.12.2026
 ++++++++++++++++++++
