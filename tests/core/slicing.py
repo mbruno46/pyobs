@@ -29,7 +29,7 @@ assert same(obs[...], obs[:, :]), "obs[...] != obs[:, :]"
 assert same(obs[..., 0], obs[:, 0:1]), "obs[..., 0] != obs[:, 0:1]"
 assert same(obs[0, ...], obs[0:1, :]), "obs[0, ...] != obs[0:1, :]"
 
-# shapes follow numpy: a selected axis collapses to length 1 (dims preserved)
+# pyobs keeps all axes (unlike numpy): an integer-indexed axis has length 1
 assert obs[...].shape == (2, 3)
 assert obs[..., 0].shape == (2, 1)
 assert obs[0, ...].shape == (1, 3)
@@ -84,33 +84,15 @@ assert np.allclose(v[1, 2], v0[0, 0]) and np.allclose(e[1, 2], e0[0, 0]), "eleme
 assert np.allclose(v[0, 1], v0[0, 1]) and np.allclose(e[0, 1], e0[0, 1]), "neighbor kept"
 
 
-# test .iloc for numpy like slicing (dropping axes index by a single integer)
+# integer-indexed axes can be dropped explicitly with rt(axis=...)
 obs = fresh()
-
-assert obs.iloc[0, :].shape == (3,), "iloc[0, :] should drop axis 0"
-assert obs.iloc[:, 0].shape == (2,), "iloc[:, 0] should drop axis 1"
-assert obs.iloc[..., 0].shape == (2,), "iloc[..., 0] should drop the last axis"
-assert obs.iloc[0, ...].shape == (3,), "iloc[0, ...] should drop axis 0"
-
-# a length-1 slice should not be dropped (matching numpy)
-assert obs.iloc[0:1, :].shape == (1, 3), "iloc[0:1, :] must keep the sliced axis"
-
-# an ndarray index should not be dropped
-assert obs.iloc[np.array([0]), :].shape == (1, 3), "iloc ndarray axis kept"
-
-# if no index is integer .iloc must match __getitem__ 
-assert obs.iloc[:, :].shape == (2, 3)
-assert obs.iloc[...].shape == (2, 3)
-
-# check for other int types 
-assert obs.iloc[np.int64(0), :].shape == (3,), "numpy.int64 index not squeezed"
-
-# values match the dims-preserved read, just without the trivial axis
-assert same(obs.iloc[0, :], obs[0, :]), "iloc[0, :] value differs from obs[0, :]"
-assert same(obs.iloc[1, 2], obs[1, 2]), "iloc scalar value differs"
+assert obs[0, :].rt(axis=0).shape == (3,)
+assert obs[:, 0].rt(axis=1).shape == (2,)
+assert obs[..., 0].rt(axis=[1]).shape == (2,)
+assert obs[1, 2].rt().shape == (1,)
+assert same(obs[0, :].rt(axis=0), pyobs.reshape(obs[0, :], (3,)))
 
 print("slicing: getitem/setitem ok for int, slice, ndarray and ellipsis")
-print("slicing: iloc drops integer-indexed axes (numpy-style)")
 
 # assignment must be the inverse of reading: after obs[idx] = y, obs[idx] == y
 # and all other elements unchanged (same index semantics as __getitem__)

@@ -454,30 +454,6 @@ class observable:
 
         return transform(self, f)
 
-    @property
-    def iloc(self):
-        """
-        Numpy-like slicing (same as `__getitem__` but drops axes indexed by an integer)
-
-        Parameters:
-            indices: arrays, slices, ellipses or integers
-
-        Returns:
-            observable: the sliced observable
-
-        Examples:
-            >>> print(obs.shape)
-            (10, 3, 2)
-            >>> slicdeobs = obs.iloc[1:4, 1, :]
-            >>> print(slicedobs.shape)
-            (3,2)
-
-        Notes:
-            this is not the same as calling `rt` on the `__getitem__` sliced observable
-            since `rt` (without extra arguments) drops any axis with length 1
-        """
-        return _RTIndexed(self)
-
     def __setitem__(self, args, yobs):
         # same index semantics as __getitem__: each index acts on its own axis
         args = _sanitize_indices(args, self.shape)
@@ -919,24 +895,6 @@ class observable:
 
         pyobs.memory.update(res)
         return res
-
-
-class _RTIndexed:
-    """
-    Auxiliary class used to enable `[]` slicing for `obs.iloc`
-    """
-
-    def __init__(self, obs):
-        self.obs = obs
-
-    def __getitem__(self, args):
-        args = _sanitize_indices(args, self.obs.shape)
-        out = self.obs[args]
-        axeswints = []
-        for i, arg in enumerate(args):
-            if pyobs.is_type(arg, pyobs.types.INT):
-                axeswints.append(i)
-        return out.rt(axis=axeswints) if axeswints else out
 
 
 def _sanitize_indices(args, shape):
