@@ -22,6 +22,7 @@ Fixed
  * error() with very few configurations; valerr with nan/inf errors (PR #5)
  * obs.rt(axis=...) and obs.inspect(ename=...)
  * lower memory use in element-wise operations and markov_chain (PR #5)
+ * pyobs.arccos returned arcsin
 
 [1.5.5] - 03.12.2026
 ++++++++++++++++++++

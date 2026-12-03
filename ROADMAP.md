@@ -14,7 +14,6 @@ Planned work and known open points. Items move to the CHANGELOG once released.
 - `pyobs.linalg.eigLR`: eigenvector derivatives wrong for N >= 3 (non-symmetric),
   eigenvalue derivatives wrong for complex matrices; tests only cover 2x2
 - `pyobs.linalg.eig` with complex symmetric (non-Hermitian) input: to be checked
-- `pyobs.arccos` returns arcsin (generator entry); unary tests compare only errors
 
 ## pyobs 2.0
 - `obs.real` / `obs.imag` become properties (`obs.real()` / `obs.imag()` deprecated in 1.5.6)

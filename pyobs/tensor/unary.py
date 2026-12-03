@@ -144,18 +144,18 @@ def cos(x):
 
 def arccos(x):
     """
-    Return the Inverse sine element-wise.
+    Return the Inverse cosine element-wise.
 
     Parameters:
        x (obs): input observable
 
     Returns:
-       obs : the arcsine of the input observable, element-wise.
+       obs : the arccosine of the input observable, element-wise.
 
     Examples:
        >>> y = pyobs.arccos(x)
     """
-    return __unary(x, numpy.arcsin, lambda x: -((1 - x * x) ** (-0.5)))
+    return __unary(x, numpy.arccos, lambda x: -((1 - x * x) ** (-0.5)))
 
 
 def tan(x):
@@ -176,7 +176,7 @@ def tan(x):
 
 def arctan(x):
     """
-    Return the inverser tangent element-wise.
+    Return the Inverse tangent element-wise.
 
     Parameters:
        x (obs): input observable
