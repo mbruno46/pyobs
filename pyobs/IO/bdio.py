@@ -355,7 +355,7 @@ def decode_bdio_observable(f, info):
                 icnfg = f.read(dtypes.INT32)
                 assert icnfg == 1
                 res.cdata[rname[j]] = pyobs.core.cdata.cdata([1.0], [0])
-                res.cdata[rname[j]].grad[0, 0] = deltas[k]
+                res.cdata[rname[j]].grad[0, 0] = deltas[k][0]
             k += 1
 
     res.ename_from_delta()

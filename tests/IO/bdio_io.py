@@ -26,4 +26,4 @@ for i in [0,1]:
 
 print(res[-1])
 
-os.popen('rm ./test-io.bdio')
+os.remove('test-io.bdio')
