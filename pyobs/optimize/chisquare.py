@@ -404,7 +404,9 @@ class mfit:
             n = self.csq[i].n
 
             C = yobs[i].covariance_matrix(errinfo)[0]
-            w, _ = pyobs.utils.eig(C @ self.csq[i].PP)
+            # C @ PP is not symmetric, but its spectrum is real: drop roundoff
+            # imaginary parts, as in the chiexp library
+            w = pyobs.utils.eig(C @ self.csq[i].PP)[0].real
 
             cexp += rng.sample_normal(n * nmc).reshape(nmc, n) ** 2 @ w
 

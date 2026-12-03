@@ -21,6 +21,7 @@ Fixed
  * Gamma-bias correction: C_F(W)(1+(2W+1)/N) as in Wolff, was (W+1); holes in MC history
  * crash in error() for observables (or components) without fluctuations
  * BDIO load with numpy>=2.5; test re-enabled
+ * mfit.pvalue bug fix (PR #6)
 
 [1.5.4] - 02.12.2026
 ++++++++++++++++++++

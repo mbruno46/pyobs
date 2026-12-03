@@ -8,9 +8,9 @@ import math
 #
 # Background
 #   * numpy.linalg.eig returns a complex array for *every* real input since
-#     NumPy 2.0, also when the spectrum is real. Accumulating those values into
+#     NumPy 2.5, also when the spectrum is real. Accumulating those values into
 #     a real array raised UFuncOutputCastingError in mfit.pvalue and in the
-#     eig/eigLR gradients.
+#     eig/eigLR gradients; pyobs.utils.eig returns real arrays for real spectra.
 #   * mfit.pvalue compared the simulated quadratic form with
 #     0 after subtracting self.c2/n from each eigenvalue; that is not the
 #     distribution of the test statistic, and it returned p = 0 for chi2 >= n
@@ -133,13 +133,12 @@ assert numpy.all(numpy.isfinite(cexp))
 assert pv > 0.01, pv
 
 # ---------------------------------------------------------------------------
-# 3) Real spectra returned as complex arrays (numpy.linalg.eig, NumPy >= 2)
+# 3) Real spectra returned as complex arrays (numpy.linalg.eig, NumPy >= 2.5)
 # ---------------------------------------------------------------------------
 print("=== real spectra from numpy.linalg.eig ===")
 
 sym = numpy.array([[2.0, 0.5, 0.0], [0.5, 3.5, 0.25], [0.0, 0.25, 1.0]])
-w_raw, _ = numpy.linalg.eig(sym)
-w = pyobs.real_spectrum(w_raw, sym)
+w, _ = pyobs.utils.eig(sym)
 assert not numpy.iscomplexobj(w)
 assert numpy.allclose(numpy.sort(w), numpy.linalg.eigvalsh(sym))
 
@@ -147,16 +146,14 @@ assert numpy.allclose(numpy.sort(w), numpy.linalg.eigvalsh(sym))
 # spectrum even though it is not symmetric itself
 L = numpy.linalg.cholesky(numpy.array([[2.0, 0.3], [0.3, 1.0]]))
 nonsym = L @ sym[:2, :2] @ L.T
-w_ns, _ = numpy.linalg.eig(nonsym)
-assert pyobs.real_spectrum(w_ns, nonsym).dtype == numpy.float64
+w_ns, _ = pyobs.utils.eig(nonsym)
+assert w_ns.dtype == numpy.float64
 
-# a genuinely complex spectrum must be rejected, not silently truncated
+# a genuinely complex spectrum is kept complex, not silently truncated
 rot = numpy.array([[0.0, -1.0], [1.0, 0.0]])
-try:
-    pyobs.real_spectrum(numpy.linalg.eig(rot)[0], rot)
-    raise AssertionError("complex spectrum was not rejected")
-except pyobs.PyobsError:
-    pass
+w_rot, _ = pyobs.utils.eig(rot)
+assert numpy.iscomplexobj(w_rot)
+assert numpy.allclose(numpy.sort_complex(w_rot), [-1j, 1j])
 
 # eig/eigLR on a real spectrum must produce real-valued observables again
 mat = numpy.array([2.0, 0.5, 0.5, 3.5])
