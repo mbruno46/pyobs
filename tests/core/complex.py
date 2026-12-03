@@ -249,18 +249,30 @@ for B,A in zip([obsC.inv().real, obsC.inv().imag],
                [pyobs.real(pyobs.linalg.inv(obsB)), pyobs.imag(pyobs.linalg.inv(obsB))]):
     check(A,B)
 
-print(f"pyobs.observable=\n{obsB}")
-print(f"complex_observable=\n{obsC}")
+# z + z* is real: the error of its imaginary part must vanish identically
+zz = obsB + obsB.conj()                                        # native pyobs
+assert np.all(pyobs.imag(zz).error()[1] == 0.0)
 
-obsC_derconj = obsC.unary_derobs(lambda x: x.conj(), [lambda mean, x: x.conj()])
-obsC_createconj = complex_observable(obsA_r, -obsA_i)
+obsC_createconj = complex_observable(obsA_r, -obsA_i)          # helper, z* built as (x, -y)
+assert np.all((obsC + obsC_createconj).imag.error()[1] == 0.0)
 
-print(f"pyobs.observable: z + z*=\n{obsB + obsB.conj()}")
-print(f"complex_observable (unary_derobs): z + z*=\n{obsC + obsC_derconj}")
-print(f"complex_observable (created): z + z*=\n{obsC + obsC_createconj}")
+obsC_derconj = obsC.unary_derobs(                              # helper, z* via grad_zbar
+    lambda x: x.conj(), [lambda mean, x: 0 * x], grad_zbar=[lambda mean, x: x]
+)
+assert np.all((obsC + obsC_derconj).imag.error()[1] == 0.0)
 
-obsC_derconj = obsC.unary_derobs(lambda x: x.conj(), [lambda mean, x: 0*x], grad_zbar=[lambda mean, x: x])
-print(f"complex_observable (derobs+gradzbar): z + z*=\n{obsC + obsC_derconj}")
+# the holomorphic-only propagation is wrong for z* (non-zero imaginary error)
+obsC_holo = obsC.unary_derobs(lambda x: x.conj(), [lambda mean, x: x.conj()])
+assert np.all((obsC + obsC_holo).imag.error()[1] > 0.0)
+
+# copy of a complex observable keeps the fluctuations of the imaginary part
+check(pyobs.observable(obsB), obsB)
+
+# error of the error of a complex observable: real and imaginary parts separately
+eoe = obsB.error_of_error()
+assert np.allclose(eoe.real, pyobs.real(obsB).error_of_error())
+assert np.allclose(eoe.imag, pyobs.imag(obsB).error_of_error())
+
 # deprecated methods obs.real() / obs.imag(): still working, with a DeprecationWarning
 import warnings
 for method, func in [("real", pyobs.real), ("imag", pyobs.imag)]:

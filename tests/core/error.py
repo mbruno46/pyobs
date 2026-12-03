@@ -60,3 +60,10 @@ obsB.create('EnsB', rng.markov_chain(val, sig**2, 2.0, len(icnfg)), icnfg=icnfg)
 v = pyobs.core.error.var(obsB, 'EnsB', 1.5, 0)
 assert v.x[:5] == [0, 1, 9, 10, 11]
 assert numpy.all(v.npts[:5] == [1, 3, 5, 7, 9])
+
+# very few configurations: only lag 0 available, W = 0 (used to raise UnboundLocalError)
+obsF = pyobs.observable()
+obsF.create('EnsF', [1.0, 2.0])
+[_, eF] = obsF.error()
+[_, eF0] = obsF.error(errinfo={'EnsF': pyobs.errinfo(W=0)})
+assert numpy.isfinite(eF[0]) and eF[0] > 0 and abs(eF[0] - eF0[0]) < 1e-12
