@@ -51,10 +51,9 @@ def update(obj):
 
 
 def rm(obj):
-    try:
+    # absent if observable.__init__ failed before memory.add
+    if id(obj) in book:
         del book[id(obj)]
-    except:
-        pass
 
 
 def get(obj):
