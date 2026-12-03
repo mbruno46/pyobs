@@ -99,36 +99,31 @@ def valerr(value, error, significant_digits=2):
     """
 
     d = significant_digits - 1
-    iscomplex = numpy.iscomplexobj(value)
+
+    def core_real(v, e):
+        if e == 0:
+            return f"{v:g}"
+        if not numpy.isfinite(e):
+            return f"{v:g}({e})"
+        exp = int(numpy.floor(numpy.log10(e)) - d)
+        if exp < 0:
+            out = f"%.{-exp}f" % v
+            if (exp + d) >= 0:
+                out += f"(%.{-exp}f)" % (e * 10 ** -(exp + d))
+            else:
+                out += f"({e * 10 ** -(exp):.0f})"
+        else:
+            out = f"{v:.0f}({e:.0f})"
+        return out
 
     def core(v, e):
-        if iscomplex:
-            v = [v.real, v.imag]
-            e = [e.real, e.imag]
-        else:
-            v = [v]
-            e = [e]
-
-        out = ""
-        for isim, (vi, ei) in enumerate(zip(v, e)):
-            out += "+" if vi >= 0.0 else "-"
-
-            exp = numpy.floor(numpy.log10(ei if ei != 0.0 else 1.0)) - d
-            if numpy.isfinite(exp):
-                exp = int(exp)
-                if exp < 0:
-                    out += f"%.{-exp}f" % numpy.abs(vi)
-                    if (exp + d) >= 0:
-                        out += f"(%.{-exp}f)" % (ei * 10 ** -(exp + d))
-                    else:
-                        out += f"({ei * 10 ** -(exp):.0f})"
-                else:
-                    out += f"{numpy.abs(vi):.0f}({ei:.0f})"
-            else:
-                out += f"{numpy.abs(vi):g}({ei})"
-            out += "i" if isim else ""
-
-        return out
+        if not numpy.iscomplexobj(v):
+            return core_real(v, e)
+        re = core_real(v.real, numpy.real(e))
+        im = core_real(v.imag, numpy.imag(e))
+        if im.startswith("-"):
+            return f"{re}-{im[1:]}i"
+        return f"{re}+{im}i"
 
     if numpy.ndim(value) == 0:
         return core(value, error)

@@ -389,7 +389,9 @@ class observable:
         [v, e] = self.error()
         D = len(self.shape)
         out = ""
-        if D == 1:
+        if D == 0:
+            out += pyobs.valerr(v[()], e[()]) + "\n"
+        elif D == 1:
             out += "\t".join([pyobs.valerr(v[i], e[i]) for i in range(self.shape[0])])
             out += "\n"
         elif D == 2:
@@ -398,11 +400,18 @@ class observable:
                     [pyobs.valerr(v[i, j], e[i, j]) for j in range(self.shape[1])]
                 )
                 out += "\n"
-        else:
-            v = v.ravel()
-            e = e.ravel()
-            out += "\t".join([pyobs.valerr(v[i], e[i]) for i in range(self.size)])
-            out += "\n"
+        else:  # D > 2: 2-D blocks over the last two axes
+            for lead in np.ndindex(self.shape[:-2]):
+                out += "[" + ", ".join(map(str, lead)) + ", :, :]\n"
+                for i in range(self.shape[-2]):
+                    out += "\t".join(
+                        [
+                            pyobs.valerr(v[lead + (i, j)], e[lead + (i, j)])
+                            for j in range(self.shape[-1])
+                        ]
+                    )
+                    out += "\n"
+                out += "\n"
         return out
 
     def __repr__(self):  # pragma: no cover
