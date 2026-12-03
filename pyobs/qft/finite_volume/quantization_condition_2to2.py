@@ -31,8 +31,12 @@ def pick_backend(type, zeta00):
         return zeta00(x, der)
 
     def __pyobs(x, der):
-        mean = zeta00(x.mean, der)
-        derz = zeta00(x.mean, der + 1)
+        # zeta00 accepts scalars only: evaluate element by element
+        def z(d):
+            return numpy.reshape([zeta00(v, d) for v in x.mean.flatten()], x.shape)
+
+        mean = z(der)
+        derz = z(der + 1)
         g = pyobs.gradient(lambda x: x * derz, x.mean, gtype="full")
         return pyobs.derobs([x], mean, [g])
 
