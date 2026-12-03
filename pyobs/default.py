@@ -23,6 +23,7 @@ import numpy as np
 import functools
 import time
 import numbers
+import pyobs
 
 __all__ = [
     "is_verbose",
@@ -61,12 +62,14 @@ def set_verbose(func, yesno=True):
 
 def set_matrixfreegrad(mode):
     """
+    Experimental: this function may change in a future version.
+
     Modify the way the `gradient` class is instantiated and the way gradients are applied
     i.e. the way the error propagation is handled:
 
     if mode = False always allocate gradient matrix (default)
     if mode = True  never allocate gradient matrix
-    if mode = N     allocate gradient matrix if Na x Ni < N else no allocation
+    if mode = N     allocate gradient matrix if Na x Ni < N else no allocation (N > 0)
 
     the mode then affects the way the fluctuations are propagated in the following way:
     - if the `Na x Ni` gradient matrix exists then its applied to the `Ni x Ncnfg` fluctuation matrix
@@ -77,14 +80,15 @@ def set_matrixfreegrad(mode):
 
     Notes:
         The mode is required at instatiation time and does not affect already constructed `gradient` objects.
-        The matrix mode is typically faster for small observables, but has a larger memory footprint.
-        The matrix free mode is typically faster for large observables and has a constant memory footprint.
+        The matrix mode is typically faster, but its memory footprint grows as `Na x Ni`.
+        The matrix free mode uses much less memory, at the price of a slower propagation.
     """
+    pyobs.assertion(
+        isinstance(mode, numbers.Integral) and (isinstance(mode, bool) or mode > 0),
+        f"mode must be True, False or a positive integer (not {mode})",
+    )
     global matrixfree
-    if isinstance(mode, numbers.Integral):
-        matrixfree = mode
-    else:
-        raise Exception(f"mode must be True, False or an integer (not {mode})")
+    matrixfree = mode
 
 
 def is_matrixfreegrad():

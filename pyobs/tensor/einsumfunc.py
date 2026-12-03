@@ -46,13 +46,15 @@ def einsum(subscripts, *operands):
         if not isinstance(operands[i], pyobs.observable):
             continue
 
-        # need to bind i for matrix free gradient mode (usual gradient evaluates f directly during the loop over i, whereas gradient free stores it and evaluates g(...) later)
-        f = lambda x, i=i: numpy.einsum(
-            subscripts,
-            *[means[j] for j in range(i)],
-            x,
-            *[means[j] for j in range(i + 1, len(operands))],
-        )
+        # i bound as default argument: in matrix free gradient mode f is stored
+        # and evaluated later, after the loop over i has moved on
+        def f(x, i=i):
+            return numpy.einsum(
+                subscripts,
+                *[means[j] for j in range(i)],
+                x,
+                *[means[j] for j in range(i + 1, len(operands))],
+            )
 
         grads.append(
             pyobs.gradient(f, operands[i].mean)
