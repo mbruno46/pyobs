@@ -20,6 +20,7 @@
 #################################################################################
 
 import numpy as np
+import warnings
 import copy
 import gzip, json
 import os, pwd, re
@@ -651,14 +652,34 @@ class observable:
         return self / y
 
     def real(self):
-        return pyobs.observable(self, projector=lambda x: x.real)
+        """
+        Deprecated: use `pyobs.real(obs)`. In pyobs 2.0 `real` becomes a property,
+        `obs.real`, as for numpy arrays.
+        """
+        warnings.warn(
+            "obs.real() is deprecated and will become a property in pyobs 2.0; "
+            "use pyobs.real(obs)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return pyobs.real(self)
 
     def imag(self):
-        return pyobs.observable(self, projector=lambda x: x.imag)
+        """
+        Deprecated: use `pyobs.imag(obs)`. In pyobs 2.0 `imag` becomes a property,
+        `obs.imag`, as for numpy arrays.
+        """
+        warnings.warn(
+            "obs.imag() is deprecated and will become a property in pyobs 2.0; "
+            "use pyobs.imag(obs)",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return pyobs.imag(self)
 
     def conj(self):
         if np.iscomplexobj(self.mean):
-            return self.real() - 1j * self.imag()
+            return pyobs.real(self) - 1j * pyobs.imag(self)
         return self
 
     def __abs__(self):
@@ -749,8 +770,8 @@ class observable:
         if np.iscomplexobj(self.mean):
             return [
                 self.mean,
-                np.sqrt(error_real(self.real()))
-                + 1j * np.sqrt(error_real(self.imag())),
+                np.sqrt(error_real(pyobs.real(self)))
+                + 1j * np.sqrt(error_real(pyobs.imag(self))),
             ]
         return [self.mean, np.sqrt(error_real(self))]
 
@@ -779,7 +800,9 @@ class observable:
             return dsigma_tot / (2 * np.sqrt(sigma_tot))
 
         if np.iscomplexobj(self.mean):
-            eoe = error_error_real(self.real()) + 1j * error_error_real(self.imag())
+            eoe = error_error_real(pyobs.real(self)) + 1j * error_error_real(
+                pyobs.imag(self)
+            )
         else:
             eoe = error_error_real(self)
         return eoe

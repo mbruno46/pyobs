@@ -72,7 +72,7 @@ for a in [pyobs.abs(x), abs(x)]:
 z = pyobs.observable()
 zd = rng.markov_chain([1.0, 2.0], [0.01, 0.01], 1.0, 500) + 1j * rng.markov_chain([3.0, -1.0], [0.01, 0.01], 1.0, 500)
 z.create('Z', zd.flatten(), shape=(2,))
-ref = pyobs.sqrt(z.real() * z.real() + z.imag() * z.imag())
+ref = pyobs.sqrt(pyobs.real(z) * pyobs.real(z) + pyobs.imag(z) * pyobs.imag(z))
 assert numpy.allclose(abs(z).mean, numpy.abs(z.mean))
 assert numpy.allclose(pyobs.abs(z).error()[1], ref.error()[1])
 

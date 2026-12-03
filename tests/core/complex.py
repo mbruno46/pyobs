@@ -32,23 +32,23 @@ def check(A,B):
     assert abs(np.sum(a - b)) < 1e-10
     assert abs(np.sum(da - db))<1e-10
     
-for B,A in zip([obsB.real(), obsB.imag()], [obsA_r, obsA_i]):
+for B,A in zip([pyobs.real(obsB), pyobs.imag(obsB)], [obsA_r, obsA_i]):
     check(A,B)
     
 obsC = 1j*obsB
 
-for B,A in zip([-obsC.real(), obsC.imag()], [obsA_i, obsA_r]):
+for B,A in zip([-pyobs.real(obsC), pyobs.imag(obsC)], [obsA_i, obsA_r]):
     check(A,B)
 
 obsC = 1j + obsB
 
-for B,A in zip([obsC.real(), obsC.imag()], [obsA_r, obsA_i+1.0]):
+for B,A in zip([pyobs.real(obsC), pyobs.imag(obsC)], [obsA_r, obsA_i+1.0]):
     check(A,B)
 
 vec = np.array([1.2, 3j])
 obsC = vec * obsB
 
-for B,A in zip([obsC.real(), obsC.imag()], 
+for B,A in zip([pyobs.real(obsC), pyobs.imag(obsC)], 
                [vec.real * obsA_r - vec.imag * obsA_i, 
                 vec.real * obsA_i + vec.imag * obsA_r]):
     check(A,B)
@@ -56,7 +56,7 @@ for B,A in zip([obsC.real(), obsC.imag()],
 mat = np.array([[1.2, 3j],[3j, 1.2]])
 obsC = mat @ obsB
 
-for B,A in zip([obsC.real(), obsC.imag()], 
+for B,A in zip([pyobs.real(obsC), pyobs.imag(obsC)], 
                [mat.real @ obsA_r - mat.imag @ obsA_i, 
                 mat.real @ obsA_i + mat.imag @ obsA_r]):
     check(A,B)
@@ -242,11 +242,11 @@ obsC = complex_observable(obsA_r, obsA_i)
 
 for i in [0,1]:
     for B,A in zip([obsC.eig()[i].real, obsC.eig()[i].imag], 
-                   [pyobs.linalg.eig(obsB)[i].real(), pyobs.linalg.eig(obsB)[i].imag()]):
+                   [pyobs.real(pyobs.linalg.eig(obsB)[i]), pyobs.imag(pyobs.linalg.eig(obsB)[i])]):
         check(A,B)
 
 for B,A in zip([obsC.inv().real, obsC.inv().imag], 
-               [pyobs.linalg.inv(obsB).real(), pyobs.linalg.inv(obsB).imag()]):
+               [pyobs.real(pyobs.linalg.inv(obsB)), pyobs.imag(pyobs.linalg.inv(obsB))]):
     check(A,B)
 
 print(f"pyobs.observable=\n{obsB}")
@@ -261,3 +261,11 @@ print(f"complex_observable (created): z + z*=\n{obsC + obsC_createconj}")
 
 obsC_derconj = obsC.unary_derobs(lambda x: x.conj(), [lambda mean, x: 0*x], grad_zbar=[lambda mean, x: x])
 print(f"complex_observable (derobs+gradzbar): z + z*=\n{obsC + obsC_derconj}")
+# deprecated methods obs.real() / obs.imag(): still working, with a DeprecationWarning
+import warnings
+for method, func in [("real", pyobs.real), ("imag", pyobs.imag)]:
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        old = getattr(obsB, method)()
+    assert any(issubclass(x.category, DeprecationWarning) for x in w)
+    check(old, func(obsB))

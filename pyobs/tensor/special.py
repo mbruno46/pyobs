@@ -26,6 +26,8 @@ import pyobs
 __all__ = [
     "besselk",
     "abs",
+    "real",
+    "imag",
 ]
 
 
@@ -64,7 +66,39 @@ def abs(x):
        >>> y = abs(x)  # equivalent
     """
     if numpy.iscomplexobj(x.mean):
-        re, im = x.real(), x.imag()
+        re, im = real(x), imag(x)
         return pyobs.sqrt(re * re + im * im)
     g = pyobs.gradient(lambda y: numpy.sign(x.mean) * y, x.mean, gtype="diag")
     return pyobs.derobs([x], numpy.abs(x.mean), [g])
+
+
+def real(x):
+    """
+    Real part of the observable, element-wise (as `numpy.real`).
+
+    Parameters:
+       x (obs): input observable
+
+    Returns:
+       obs : the real part of the input observable.
+
+    Examples:
+       >>> y = pyobs.real(x)
+    """
+    return pyobs.observable(x, projector=lambda v: v.real)
+
+
+def imag(x):
+    """
+    Imaginary part of the observable, element-wise (as `numpy.imag`).
+
+    Parameters:
+       x (obs): input observable
+
+    Returns:
+       obs : the imaginary part of the input observable.
+
+    Examples:
+       >>> y = pyobs.imag(x)
+    """
+    return pyobs.observable(x, projector=lambda v: v.imag)
