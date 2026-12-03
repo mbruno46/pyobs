@@ -80,13 +80,13 @@ def exp(x):
 
 def sqrt(x):
     """
-    Return the square-root element-wise.
+    Return the square root element-wise.
 
     Parameters:
        x (obs): input observable
 
     Returns:
-       obs: the square-root of the input observable, element-wise.
+       obs : the square root of the input observable, element-wise.
 
     Examples:
        >>> y = pyobs.sqrt(x)

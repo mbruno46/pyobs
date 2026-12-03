@@ -3,6 +3,7 @@ dest='pyobs/tensor/unary.py'
 ops = {
     "log": ['Natural logarithm', 'logarithm', 'numpy.log', 'numpy.reciprocal'],
     "exp": ['exponential', 'exponential', 'numpy.exp', 'numpy.exp'],
+    "sqrt": ['square root', 'square root', 'numpy.sqrt', 'lambda x: 0.5 / numpy.sqrt(x)'],
     "sin": ['sine', 'sine', 'numpy.sin', 'numpy.cos'],
     "arcsin": ['Inverse sine', 'arcsine', 'numpy.arcsin', 'lambda x: (1-x*x)**(-0.5)'],
     "cos": ['cosine', 'cosine', 'numpy.cos', 'lambda x: -numpy.sin(x)'],
