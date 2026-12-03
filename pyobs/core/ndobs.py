@@ -192,35 +192,6 @@ class observable:
         self.mean = np.reshape(self.mean, self.shape)
         pyobs.memory.update(self)
 
-    @classmethod
-    def from_data(
-        cls,
-        data,
-        ename="Ens",
-        description="unknown",
-        icnfg=None,
-        rname=None,
-        shape=(1,),
-        lat=None,
-    ):
-        """
-        Create an observable from data, wrapping `obs = pyobs.observable()` and `obs.create()` into one call
-
-        Parameters:
-            data (array):
-            **kwargs (dict): parameters passed to either `pyobs.observable()` or `obs.create()`
-
-        Returns:
-            observable: the observable
-
-        Examples:
-            >>> data = [0.43, 0.42, 0.44, ... ]
-            >>> obs = pyobs.observable.from_data(data)
-        """
-        obs = cls(description=description)
-        obs.create(ename, data, icnfg=icnfg, rname=rname, shape=shape, lat=lat)
-        return obs
-
     def create_from_cov(self, cname, value, covariance):
         """
         Create observables based on covariance matrices
@@ -599,42 +570,9 @@ class observable:
                 raise pyobs.PyobsError("Shape mismatch, cannot multiply")
             return pyobs.derobs([self, y], self.mean * y.mean, [g0, g1])
         else:
-            # if gradient below was 'full' it would allow scalar_obs * array([4,5,6])
-            # which would create a vector obs. right now that generates an error
-            # but is faster for large gradients
-            g0 = pyobs.gradient(lambda x: x * y, self.mean, gtype="diag")
-            return pyobs.derobs([self], self.mean * y, [g0])
-
-    def multiply(self, y):
-        """
-        Multiply `self * y`, where `y` can be an array even if `self` is a scalar
-        observable
-
-        Parameters:
-            y (observable, array, list, number): array to multiply by
-
-        Returns:
-            observable: the product
-
-        Notes:
-            This should mainly be used for scalar_obs * array -> array_obs
-            otherwise it will be slower than using `self * y` which uses `diag` gradients
-        """
-        if isinstance(y, pyobs.observable):
-            if self.shape == y.shape:
-                g0 = pyobs.gradient(lambda x: x * y.mean, self.mean, gtype="diag")
-                g1 = pyobs.gradient(lambda x: self.mean * x, y.mean, gtype="diag")
-            elif self.shape == (1,):
-                g0 = pyobs.gradient(lambda x: x * y.mean, self.mean, gtype="full")
-                g1 = pyobs.gradient(lambda x: self.mean * x, y.mean, gtype="diag")
-            elif y.shape == (1,):
-                g0 = pyobs.gradient(lambda x: x * y.mean, self.mean, gtype="diag")
-                g1 = pyobs.gradient(lambda x: self.mean * x, y.mean, gtype="full")
-            else:  # pragma: no cover
-                raise pyobs.PyobsError("Shape mismatch, cannot multiply")
-            return pyobs.derobs([self, y], self.mean * y.mean, [g0, g1])
-        else:
-            g0 = pyobs.gradient(lambda x: x * y, self.mean, gtype="full")
+            # scalar_obs * array -> vector obs needs a full gradient; diagonal otherwise (faster)
+            gtype = "full" if (self.size == 1 and np.size(y) > 1) else "diag"
+            g0 = pyobs.gradient(lambda x: x * y, self.mean, gtype=gtype)
             return pyobs.derobs([self], self.mean * y, [g0])
 
     def __matmul__(self, y):
@@ -651,60 +589,27 @@ class observable:
         g0 = pyobs.gradient(lambda x: -x * (new_mean**2), self.mean, gtype="diag")
         return pyobs.derobs([self], new_mean, [g0])
 
-    def inv(self):
-        """
-        wrapper for `pyobs.linalg.inv()` for observables that are square matrices
-
-        Returns:
-            observable: the inverse matrix
-
-        Examples:
-            >>> obs.shape
-            (3, 3)
-            >>> invobs = obs.inv()
-        """
-        return pyobs.linalg.inv(self)
-
     def __truediv__(self, y):
         if isinstance(y, observable):
             return self * y.reciprocal()
         else:
             return self * (1 / y)
 
-    def contraction(self, subscripts):
-        """
-        Contract the indices of the observable using einsums
-
-        Returns:
-            observable: the contracted observable
-
-        Examples:
-            >>> obs.shape
-            (3, 3)
-            >>> trace = obs.contraction("ii")
-        """
-        return pyobs.einsum(subscripts, self)
-
     @property
     def T(self):
         """
-        Transposes the observable
+        Transposes the observable, as `numpy.ndarray.T` (see `pyobs.transpose`).
 
         Returns:
             observable: the transposed observable
 
         Examples:
             >>> obs.shape
-            (10,)
+            (3, 4)
             >>> obs.T.shape
-            (1,10)
+            (4, 3)
         """
-        if len(self.shape) == 1:
-            return pyobs.stack([self])
-        elif len(self.shape) == 2:
-            return pyobs.transpose(self)
-        else:
-            raise pyobs.PyobsError("Can only transpose 1d or 2d arrays")
+        return pyobs.transpose(self)
 
     # __array_priority__=1000
     __array_ufunc__ = None
@@ -756,76 +661,8 @@ class observable:
             return self.real() - 1j * self.imag()
         return self
 
-    @property
-    def re(self):
-        """
-        Get the real part of the observable
-
-        Returns:
-            observable: the real part
-
-        Examples:
-            >>> obs
-            +0.407(91)+0.531(61)i	+0.503(83)+0.380(89)i
-            >>> obs.re
-            +0.407(91)	+0.503(83)
-
-        Notes:
-            equivalent to `obs.real()`
-        """
-        return self.real()
-
-    @property
-    def im(self):
-        """
-        Get the imaginary part of the observable
-
-        Returns:
-            observable: the imaginary part
-
-        Examples:
-            >>> obs
-            +0.407(91)+0.531(61)i	+0.503(83)+0.380(89)i
-            >>> obs.im
-            +0.531(61)	+0.380(89)
-
-        Notes:
-            equivalent to `obs.imag()`
-        """
-        return self.imag()
-
     def __abs__(self):
-        """
-        Get the absolute value of the (possibly complex) observable
-
-        Returns:
-            observable: the absolute value
-
-        Examples:
-            >>> obs
-            +0.407(91)+0.531(61)i	+0.503(83)+0.380(89)i
-            >>> abs(obs)
-            +0.669(77)  +0.630(93)
-        """
-        return pyobs.sqrt(self.re * self.re + self.im * self.im)
-
-    def abs(self):
-        """
-        Get the aboslute value of the (possibly complex) observable
-
-        Returns:
-            observable: the absolute value
-
-        Examples:
-            >>> obs
-            +0.407(91)+0.531(61)i	+0.503(83)+0.380(89)i
-            >>> obs.abs()
-            +0.669(77)  +0.630(93)
-
-        Notes:
-            equivalent to `abs(obs)`
-        """
-        return abs(self)
+        return pyobs.abs(self)
 
     ##################################
     # Error functions

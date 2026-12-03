@@ -38,9 +38,16 @@ tau=2.0
 
 n   = 2
 
-obs_scalar = pyobs.observable.from_data(rng.markov_chain(val[0], cov[0], tau, N))
-obs_A      = pyobs.observable.from_data(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n))
-obs_B      = pyobs.observable.from_data(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n))
+def make(data, ename="Ens", **kwargs):
+    # test helper: pyobs.observable() + create()
+    obs = pyobs.observable()
+    obs.create(ename, data, **kwargs)
+    return obs
+
+
+obs_scalar = make(rng.markov_chain(val[0], cov[0], tau, N))
+obs_A      = make(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n))
+obs_B      = make(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n))
 print(f"scalar observable={obs_scalar}")
 print(f"A={obs_A}")
 print(f"B={obs_B}")
@@ -100,13 +107,13 @@ test("sin(c)", lambda c: pyobs.sin(c), [obs_scalar])
 # 2. Index alignment: multiple ensembles, replicas, holes
 # -----------------------------------------------------------------------------
 
-obs_ensB = pyobs.observable.from_data(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n), ename="EnsB")
+obs_ensB = make(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n), ename="EnsB")
 test("two ensembles A @ B", lambda A, B: A@B, [obs_A, obs_ensB])
 
-obs_repl2 = pyobs.observable.from_data(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n), rname="2")
+obs_repl2 = make(rng.markov_chain(val, cov, tau, N).flatten(), shape=(n,n), rname="2")
 test("two replicas A @ B", lambda A, B: A@B, [obs_A, obs_repl2])
 
-obs_wholes = pyobs.observable.from_data(rng.markov_chain(val, cov, tau, N//2).flatten(), shape=(n,n), icnfg=range(0, N, 2))
+obs_wholes = make(rng.markov_chain(val, cov, tau, N//2).flatten(), shape=(n,n), icnfg=range(0, N, 2))
 test("with holes A @ B", lambda A, B: A@B, [obs_A, obs_wholes])
 
 
@@ -116,18 +123,17 @@ test("with holes A @ B", lambda A, B: A@B, [obs_A, obs_wholes])
 obs_cov = pyobs.observable() 
 obs_cov.create_from_cov("FVE", val, (np.array(val)/10)**2)
 test("with cdata", lambda x, y: x*y, [obs_scalar, obs_cov])
-test("with cdata", lambda x, y: x.multiply(y), [obs_scalar, obs_cov])
-test("with cdata", lambda x, y: y.multiply(x), [obs_scalar, obs_cov])
+test("with cdata", lambda x, y: y * x, [obs_scalar, obs_cov])
 
 
 # -----------------------------------------------------------------------------
 # 4. complex inputs/outputs/gradients
 # -----------------------------------------------------------------------------
 
-obs_complex = pyobs.observable.from_data(rng.markov_chain(val, cov, tau, N).flatten() - 0.5j*rng.markov_chain(val, cov, tau, N).flatten(), 
+obs_complex = make(rng.markov_chain(val, cov, tau, N).flatten() - 0.5j*rng.markov_chain(val, cov, tau, N).flatten(), 
                               shape=(n, n))
 test("complex matmul", lambda A, B: A@B, [obs_A, obs_complex])
 test("eigLR: lambda", lambda A: pyobs.linalg.eigLR(A)[0], [obs_complex])
 test("eigLR: eigr", lambda A: pyobs.linalg.eigLR(A)[1], [obs_complex])
 test("eigLR: eigl", lambda A: pyobs.linalg.eigLR(A)[2], [obs_complex])
-test("inv", lambda A: A.inv(), [obs_complex])
+test("inv", lambda A: pyobs.linalg.inv(A), [obs_complex])

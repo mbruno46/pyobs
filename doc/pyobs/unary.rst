@@ -27,6 +27,17 @@ Exponential functions
    sinh
    arccosh
 
+Square root and absolute value
+------------------------------
+
+.. currentmodule:: pyobs
+
+.. autosummary::
+   :toctree: generated
+
+   sqrt
+   abs
+
 Special functions
 -----------------
 

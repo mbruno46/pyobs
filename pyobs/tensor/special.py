@@ -19,11 +19,13 @@
 #
 #################################################################################
 
+import numpy
 import scipy
 import pyobs
 
 __all__ = [
     "besselk",
+    "abs",
 ]
 
 
@@ -44,3 +46,25 @@ def besselk(v, x):
     return pyobs.derobs(
         [x], new_mean, [g], description=f"BesselK[{v}] of {x.description}"
     )
+
+
+def abs(x):
+    """
+    Absolute value, element-wise; for complex observables
+    :math:`|z| = \\sqrt{\\mathrm{Re}(z)^2 + \\mathrm{Im}(z)^2}`.
+
+    Parameters:
+       x (obs): input observable
+
+    Returns:
+       obs : the absolute value of the input observable, element-wise.
+
+    Examples:
+       >>> y = pyobs.abs(x)
+       >>> y = abs(x)  # equivalent
+    """
+    if numpy.iscomplexobj(x.mean):
+        re, im = x.real(), x.imag()
+        return pyobs.sqrt(re * re + im * im)
+    g = pyobs.gradient(lambda y: numpy.sign(x.mean) * y, x.mean, gtype="diag")
+    return pyobs.derobs([x], numpy.abs(x.mean), [g])

@@ -51,3 +51,34 @@ for f in fcore:
 
 
     
+# scalar observable times / divided by an array -> vector observable
+rng = pyobs.random.generator('math_ops-broadcast')
+s = pyobs.observable()
+s.create('S', rng.markov_chain(2.0, 0.01, 1.0, 500))
+v = numpy.array([1.0, 2.0, 3.0])
+[m, e] = s.error()
+for r, ref_m, ref_e in [(s * v, m * v, e * v), (v * s, m * v, e * v), (s / v, m / v, e / v)]:
+    [rm, re_] = r.error()
+    assert r.shape == (3,)
+    assert numpy.allclose(rm, ref_m) and numpy.allclose(re_, ref_e)
+
+# absolute value: pyobs.abs and builtin abs, real and complex
+x = pyobs.observable()
+x.create('X', rng.markov_chain([-1.0, 2.0], [0.01, 0.01], 1.0, 500).flatten(), shape=(2,))
+[xm, xe] = x.error()
+for a in [pyobs.abs(x), abs(x)]:
+    [am, ae] = a.error()
+    assert numpy.allclose(am, numpy.abs(xm)) and numpy.allclose(ae, xe)
+z = pyobs.observable()
+zd = rng.markov_chain([1.0, 2.0], [0.01, 0.01], 1.0, 500) + 1j * rng.markov_chain([3.0, -1.0], [0.01, 0.01], 1.0, 500)
+z.create('Z', zd.flatten(), shape=(2,))
+ref = pyobs.sqrt(z.real() * z.real() + z.imag() * z.imag())
+assert numpy.allclose(abs(z).mean, numpy.abs(z.mean))
+assert numpy.allclose(pyobs.abs(z).error()[1], ref.error()[1])
+
+# transpose as numpy: 1-D unchanged, 2-D swapped
+assert x.T.shape == (2,)
+y = pyobs.observable()
+y.create('Y', rng.markov_chain(numpy.arange(6.0), 0.01 * numpy.ones(6), 1.0, 200).flatten(), shape=(2, 3))
+assert y.T.shape == (3, 2) and y.T.T.shape == (2, 3)
+assert numpy.allclose(y.T.mean, y.mean.T)
