@@ -111,3 +111,36 @@ assert same(obs.iloc[1, 2], obs[1, 2]), "iloc scalar value differs"
 
 print("slicing: getitem/setitem ok for int, slice, ndarray and ellipsis")
 print("slicing: iloc drops integer-indexed axes (numpy-style)")
+
+# assignment must be the inverse of reading: after obs[idx] = y, obs[idx] == y
+# and all other elements unchanged (same index semantics as __getitem__)
+rng = pyobs.random.generator("slicing-setitem")
+base = rng.markov_chain(np.arange(12.0), 0.01 * np.ones(12), 1.0, 200)
+cases = [
+    (1, 2),
+    (slice(0, 2), 1),
+    (1, slice(None)),
+    (slice(0, 2), slice(1, 3)),
+    (np.array([0, 2]), 1),
+    (np.array([0, 2]), slice(1, 3)),
+    (np.array([0, 2]), np.array([1, 3])),
+    (Ellipsis, 1),
+    Ellipsis,
+]
+for idx in cases:
+    obs = pyobs.observable()
+    obs.create("A", base.flatten(), shape=(3, 4))
+    ref = pyobs.observable(obs)
+    y = obs[idx] * 0.0 + 100.0
+    obs[idx] = y
+    assert np.allclose(obs[idx].mean, 100.0)
+    assert np.allclose(obs[idx].error()[1], y.error()[1])
+    changed = np.sum(obs.mean != ref.mean)
+    assert changed == y.size
+
+# at most one ellipsis
+try:
+    obs[..., 1, ...]
+    assert False
+except pyobs.PyobsError:
+    pass

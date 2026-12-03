@@ -507,38 +507,15 @@ class observable:
         return _RTIndexed(self)
 
     def __setitem__(self, args, yobs):
-        if args is Ellipsis:
-            args = (slice(None),) * len(self.shape)
-        elif isinstance(args, tuple) and any(a is Ellipsis for a in args):
-            num_ellipses_dims = len(self.shape) - sum(
-                1 for a in args if a is not Ellipsis
-            )
-            expanded = []
-            for a in args:
-                if a is Ellipsis:
-                    expanded.extend([slice(None)] * num_ellipses_dims)
-                else:
-                    expanded.append(a)
-            args = tuple(expanded)
-
-        if pyobs.is_type(args, pyobs.types.INT, slice, np.ndarray):
-            args = [args]
-        else:
-            # n.b. [slice(None)] is not a valid index
-            args = [[a] if pyobs.is_type(a, pyobs.types.INT) else a for a in args]
-
-        if self.mean[tuple(args)].size == 1:
-            pyobs.assertion(yobs.size == 1, "set item : dimensions do not match")
-            self.mean[tuple(args)] = np.asarray(yobs.mean).item()
-        else:
-            pyobs.assertion(
-                self.mean[tuple(args)].shape == yobs.shape,
-                "set item : dimensions do not match",
-            )
-            self.mean[tuple(args)] = yobs.mean
-
-        idx = np.arange(self.size).reshape(self.shape)[tuple(args)]
+        # same index semantics as __getitem__: each index acts on its own axis
+        args = _sanitize_indices(args, self.shape)
+        idx = pyobs.slice_ndarray(np.arange(self.size).reshape(self.shape), *args)
+        pyobs.assertion(
+            idx.shape == yobs.shape or idx.size == yobs.size == 1,
+            f"set item : dimensions do not match ({idx.shape} vs {yobs.shape})",
+        )
         submask = idx.flatten()
+        self.mean.flat[submask] = np.asarray(yobs.mean).flatten()
 
         for key in yobs.delta:
             pyobs.assertion(
@@ -1099,7 +1076,7 @@ class _RTIndexed:
         for i, arg in enumerate(args):
             if pyobs.is_type(arg, pyobs.types.INT):
                 axeswints.append(i)
-        return pyobs.remove_tensor(out, axis=axeswints) if axeswints else out
+        return out.rt(axis=axeswints) if axeswints else out
 
 
 def _sanitize_indices(args, shape):
@@ -1108,6 +1085,10 @@ def _sanitize_indices(args, shape):
     elif args is Ellipsis:
         args = [slice(None)] * len(shape)
     else:
+        pyobs.assertion(
+            sum(a is Ellipsis for a in args) <= 1,
+            "an index can only have a single ellipsis ('...')",
+        )
         if any(a is Ellipsis for a in args):
             num_ellipses_dims = len(shape) - sum(1 for a in args if a is not Ellipsis)
             expanded = []

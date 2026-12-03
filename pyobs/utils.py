@@ -273,7 +273,7 @@ def import_string(data):
 
 
 def to_list(x):
-    if numpy.isdim(x) == 0:
+    if numpy.ndim(x) == 0:
         return [x]
     return list(x)
 
