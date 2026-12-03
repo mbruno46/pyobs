@@ -4,12 +4,24 @@ Changelog
 All notable changes to this project will be documented in this file.
 The format is based on `Keep a changelog <https://keepachangelog.com/en/1.0.0/>`__.
 
-[Unreleased]
-++++++++++++
+[1.5.6] - in preparation
+++++++++++++++++++++++++
 
-Added 
- * jackknife error support
- * exponential tail
+Added
+ * pyobs.sqrt, pyobs.abs, pyobs.real, pyobs.imag; obs.T (PR #5)
+ * Ellipsis in indexing; scalar observable times/divided by an array (PR #5)
+ * printing of complex and N-D observables
+ * matrix-free gradients via pyobs.set_matrixfreegrad, experimental (PR #5)
+
+Deprecated
+ * obs.real(), obs.imag(): use pyobs.real(obs), pyobs.imag(obs); properties in pyobs 2.0
+
+Fixed
+ * complex observables: copy, in-place operators, error_of_error, num_grad, eigLR (PR #5)
+ * assignment obs[...] = y with slices, index arrays and Ellipsis
+ * error() with very few configurations; valerr with nan/inf errors (PR #5)
+ * obs.rt(axis=...) and obs.inspect(ename=...)
+ * lower memory use in element-wise operations and markov_chain (PR #5)
 
 [1.5.5] - 03.12.2026
 ++++++++++++++++++++
