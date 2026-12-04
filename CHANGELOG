@@ -4,8 +4,8 @@ Changelog
 All notable changes to this project will be documented in this file.
 The format is based on `Keep a changelog <https://keepachangelog.com/en/1.0.0/>`__.
 
-[1.5.6] - in preparation
-++++++++++++++++++++++++
+[1.5.6] - 04.12.2026
+++++++++++++++++++++
 
 Added
  * pyobs.sqrt, pyobs.abs, pyobs.real, pyobs.imag; obs.T (PR #5)
