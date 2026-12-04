@@ -1,0 +1,6 @@
+﻿pyobs.optimize.trapezoid
+========================
+
+.. currentmodule:: pyobs.optimize
+
+.. autofunction:: trapezoid

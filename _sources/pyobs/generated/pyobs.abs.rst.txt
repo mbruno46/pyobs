@@ -1,0 +1,6 @@
+﻿pyobs.abs
+=========
+
+.. currentmodule:: pyobs
+
+.. autofunction:: abs

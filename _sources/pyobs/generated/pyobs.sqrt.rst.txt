@@ -1,0 +1,6 @@
+﻿pyobs.sqrt
+==========
+
+.. currentmodule:: pyobs
+
+.. autofunction:: sqrt
