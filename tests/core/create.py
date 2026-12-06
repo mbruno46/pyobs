@@ -1,0 +1,60 @@
+import pyobs
+import numpy
+
+
+def fails(f):
+    try:
+        f()
+    except pyobs.PyobsError:
+        return True
+    return False
+
+
+rng = pyobs.random.generator('create')
+d0 = rng.markov_chain(0.5, 0.01**2, 4.0, 1000).flatten()
+d1 = rng.markov_chain(0.5, 0.01**2, 4.0, 800).flatten()
+
+# description as first positional argument
+a = pyobs.observable('test')
+assert a.description == 'test'
+assert pyobs.observable(description='test').description == 'test'
+
+# one-line creation, same result as the two-line version
+a = pyobs.observable('test').create('A', d0)
+assert isinstance(a, pyobs.observable)
+b = pyobs.observable()
+b.create('A', d0)
+assert numpy.all(a.mean == b.mean)
+assert numpy.all(a.error()[1] == b.error()[1])
+
+# chaining replicas
+a = pyobs.observable('test').create('A', d0, rname='r0').create('A', d1, rname='r1')
+assert list(a.delta.keys()) == ['A:r0', 'A:r1']
+assert abs(a.mean[0] - numpy.mean(numpy.r_[d0, d1])) < 1e-12
+
+# create_from_cov and add_syst_err return the observable
+c = pyobs.observable('cov').create_from_cov('c', [1.0, 2.0], [0.1**2, 0.2**2])
+assert isinstance(c, pyobs.observable)
+c = pyobs.observable().create('A', d0).add_syst_err('syst', [0.1])
+assert isinstance(c, pyobs.observable)
+
+# forbidden combinations
+assert fails(lambda: pyobs.observable().create('A', d0).create_from_cov('c', 1.0, 0.1))
+assert fails(lambda: pyobs.observable().create_from_cov('c', 1.0, 0.1).create('A', d0))
+assert fails(lambda: pyobs.observable().create_from_cov('c', 1.0, 0.1).create_from_cov('d', 1.0, 0.1))
+assert fails(lambda: pyobs.observable().create('A', d0).add_syst_err('s', [0.1]).create('B', d1))
+
+# derived observable with ensemble and covariance data
+x = pyobs.observable().create('A', d0) * pyobs.observable().create_from_cov('c', 1.0, 0.1)
+assert fails(lambda: x.create('B', d1))
+assert fails(lambda: x.create_from_cov('d', 1.0, 0.1))
+
+# derived observable with only ensemble data: new ensemble can be added
+y = pyobs.observable().create('A', d0) * 2.0
+y.create('B', d1)
+assert y.ename == ['A', 'B']
+
+# repeated create with a different shape
+d2 = rng.markov_chain(0.5, 0.01**2, 4.0, 1000).flatten()
+assert fails(lambda: pyobs.observable().create('A', d0).create('B', d2, shape=(2,)))
+pyobs.observable().create('A', d2, shape=(2,)).create('B', d2, shape=(2,))

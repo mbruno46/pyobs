@@ -50,6 +50,8 @@ class observable:
     """
 
     def __init__(self, orig=None, description="unknown", projector=lambda x: x):
+        if isinstance(orig, str):  # pyobs.observable('text') sets the description
+            orig, description = None, orig
         if orig is None:
             pyobs.check_type(description, "text", str)
             self.description = description
@@ -105,16 +107,23 @@ class observable:
               sites and `icnfg` is re-interpreted as the index labeling the sites; if `icnfg`
               is not passed data is assumed to be contiguous on all sites.
 
+        Returns:
+           observable: the observable itself, to allow one-line creation
+
         Note:
            For data and icnfg array can mean either a list or a 1-D np.array.
            If the observable has already been created, calling create again will add
-           a new replica to the same ensemble.
+           a new replica to the same ensemble, or a new ensemble, with the same shape.
+           Observables containing covariance data (e.g. from `create_from_cov` or
+           `add_syst_err`) cannot be extended with `create`.
 
         Examples:
            >>> data = [0.43, 0.42, 0.44, ... ]
            >>> icnfg= [  10,   11,   13, ... ]
            >>> a = pyobs.observable(description='test')
            >>> a.create('EnsembleA',data,icnfg=icnfg)
+           >>> # or equivalently in one line
+           >>> a = pyobs.observable('test').create('EnsembleA',data,icnfg=icnfg)
            >>> data = [1.0, 2.0, 3.0, 4.0, ... ]
            >>> a = pyobs.observable(description='matrix')
            >>> a.create('EnsembleA',data,shape=(2,2))
@@ -127,7 +136,14 @@ class observable:
         """
         pyobs.check_type(ename, "ename", str)
         pyobs.assertion(":" not in ename, f"Column symbol not allowed in ename {ename}")
+        pyobs.assertion(
+            not self.cdata, "create not allowed on an observable with covariance data"
+        )
         pyobs.check_type(shape, "shape", tuple)
+        pyobs.assertion(
+            not self.delta or shape == tuple(self.shape),
+            f"Incompatible shape {shape}, observable has shape {self.shape}",
+        )
         self.shape = shape
         self.size = np.prod(shape)
         mask = range(self.size)
@@ -192,6 +208,7 @@ class observable:
 
         self.mean = np.reshape(self.mean, self.shape)
         pyobs.memory.update(self)
+        return self
 
     def create_from_cov(self, cname, value, covariance):
         """
@@ -203,12 +220,25 @@ class observable:
            covariance (array): a 2-D covariance matrix; if `covariance` is a 1-D array of
               same length as `value`, a diagonal covariance matrix is assumed.
 
+        Returns:
+           observable: the observable itself, to allow one-line creation
+
+        Note:
+           The observable must be empty, i.e. not already created.
+
         Examples:
            >>> mpi = pyobs.observable(description='pion masses, charged and neutral')
            >>> mpi.create_from_cov('mpi-pdg18',[139.57061,134.9770],[0.00023**2,0.0005**2])
+           >>> # or equivalently in one line
+           >>> mpi = pyobs.observable('pion masses, charged and neutral').create_from_cov(
+           ...     'mpi-pdg18', [139.57061, 134.9770], [0.00023**2, 0.0005**2])
            >>> print(mpi)
            139.57061(23)    134.97700(50)
         """
+        pyobs.assertion(
+            not self.delta and not self.cdata,
+            "create_from_cov requires an empty observable",
+        )
         self.mean = pyobs.double_array(np.atleast_1d(value))
         cov = pyobs.double_array(np.atleast_1d(covariance))
         self.shape = np.shape(self.mean)
@@ -222,6 +252,7 @@ class observable:
         pyobs.check_type(cname, "cname", str)
         self.cdata[cname] = cdata(cov, list(range(self.size)))
         pyobs.memory.update(self)
+        return self
 
     def add_syst_err(self, name, err):
         """
@@ -252,6 +283,7 @@ class observable:
         cov = np.reshape(pyobs.double_array(err) ** 2, (self.size,))
         self.cdata[name] = cdata(cov, list(range(self.size)))
         pyobs.memory.update(self)
+        return self
 
     def __del__(self):
         try:

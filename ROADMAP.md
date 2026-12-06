@@ -7,7 +7,6 @@ Planned work and known open points. Items move to the CHANGELOG once released.
 - Exponential tail in the Gamma method
 - Matrix-free gradients: redesign with a memory budget (gradient computed in
   blocks of columns); final API of `set_matrixfreegrad` (experimental since 1.5.6)
-- `observable.create` / `create_from_cov` return the observable (one-line creation)
 - CI: run the tests on pull requests; whole suite in matrix-free mode
 
 ## Known issues
