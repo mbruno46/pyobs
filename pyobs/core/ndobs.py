@@ -150,15 +150,7 @@ class observable:
         if ename not in self.ename:
             self.ename.append(ename)
 
-        pyobs.check_type(data, "data", list, np.ndarray)
-        if pyobs.is_type(data[0], pyobs.types.INT):
-            data = [np.array(data).astype(pyobs.int)]
-        elif pyobs.is_type(data[0], pyobs.types.FLOAT):
-            data = [np.array(data).astype(pyobs.double)]
-        elif pyobs.is_type(data[0], pyobs.types.COMPLEX):
-            data = [np.array(data).astype(pyobs.complex)]
-        else:
-            pyobs.assertion(True, "Data type not supported")
+        data = _sanitize_data(data)
 
         R = len(data)
         nc = [len(data[ir]) // self.size for ir in range(R)]
@@ -927,6 +919,21 @@ class observable:
 
         pyobs.memory.update(res)
         return res
+
+
+def _sanitize_data(data):
+    # returns a list of 1-D arrays (one per replica) with a common dtype
+    pyobs.check_type(data, "data", list, np.ndarray)
+    pyobs.assertion(len(data) > 0, "Empty data")
+    if np.ndim(data[0]) == 0:  # single replica
+        data = [data]
+    data = [np.asarray(d) for d in data]
+    for ir, d in enumerate(data):
+        pyobs.assertion(d.ndim == 1 and d.size > 0, f"Unexpected data for replica {ir}")
+        pyobs.assertion(d.dtype.kind in "biufc", f"Data type {d.dtype} not supported")
+    cplx = any(d.dtype.kind == "c" for d in data)
+    dtype = pyobs.complex if cplx else pyobs.double
+    return [d.astype(dtype, copy=False) for d in data]
 
 
 def _sanitize_indices(args, shape):

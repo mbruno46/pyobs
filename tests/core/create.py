@@ -58,3 +58,17 @@ assert y.ename == ['A', 'B']
 d2 = rng.markov_chain(0.5, 0.01**2, 4.0, 1000).flatten()
 assert fails(lambda: pyobs.observable().create('A', d0).create('B', d2, shape=(2,)))
 pyobs.observable().create('A', d2, shape=(2,)).create('B', d2, shape=(2,))
+
+# data types and replicas
+a = pyobs.observable().create('A', [1, 2, 3, 4])
+assert a.mean.dtype == numpy.float64 and a.mean[0] == 2.5
+a = pyobs.observable().create('A', numpy.array([True, False, True, True]))
+assert a.mean[0] == 0.75
+a = pyobs.observable().create('A', [[1.0, 2.0, 3.0], [4.0, 5.0]])
+assert list(a.delta.keys()) == ['A:0', 'A:1'] and a.mean[0] == 3.0
+a = pyobs.observable().create('A', [d0, d1 + 1j])
+b = pyobs.observable().create('A', [d0 + 1j, d1])
+assert a.mean.dtype == numpy.complex128 and b.mean.dtype == numpy.complex128
+assert fails(lambda: pyobs.observable().create('A', ['a', 'b']))
+assert fails(lambda: pyobs.observable().create('A', []))
+assert fails(lambda: pyobs.observable().create('A', numpy.zeros((2, 2, 2))))
