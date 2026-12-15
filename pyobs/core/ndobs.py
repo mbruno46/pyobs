@@ -113,9 +113,9 @@ class observable:
         Note:
            For data and icnfg array can mean either a list or a 1-D np.array.
            If the observable has already been created, calling create again will add
-           a new replica to the same ensemble, or a new ensemble, with the same shape.
-           Observables containing covariance data (e.g. from `create_from_cov` or
-           `add_syst_err`) cannot be extended with `create`.
+           a new replica to the same ensemble, with the same shape; a different
+           ensemble raises an error. Observables containing covariance data (e.g.
+           from `create_from_cov` or `add_syst_err`) cannot be extended with `create`.
 
         Examples:
            >>> data = [0.43, 0.42, 0.44, ... ]
@@ -138,6 +138,10 @@ class observable:
         pyobs.assertion(":" not in ename, f"Column symbol not allowed in ename {ename}")
         pyobs.assertion(
             not self.cdata, "create not allowed on an observable with covariance data"
+        )
+        pyobs.assertion(
+            not self.ename or self.ename == [ename],
+            f"Observable defined on ensemble {self.ename}, cannot add ensemble {ename}",
         )
         pyobs.check_type(shape, "shape", tuple)
         pyobs.assertion(

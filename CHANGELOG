@@ -9,6 +9,7 @@ The format is based on `Keep a changelog <https://keepachangelog.com/en/1.0.0/>`
 
 Added
  * obs.create, obs.create_from_cov and obs.add_syst_err return the observable (one-line creation)
+ * obs.create: error when adding a second ensemble to an observable
 
 Fixed
  * obs.create: int/bool data, replicas as lists, mixed real/complex replicas; error on unsupported data

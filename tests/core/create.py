@@ -42,22 +42,21 @@ assert isinstance(c, pyobs.observable)
 assert fails(lambda: pyobs.observable().create('A', d0).create_from_cov('c', 1.0, 0.1))
 assert fails(lambda: pyobs.observable().create_from_cov('c', 1.0, 0.1).create('A', d0))
 assert fails(lambda: pyobs.observable().create_from_cov('c', 1.0, 0.1).create_from_cov('d', 1.0, 0.1))
-assert fails(lambda: pyobs.observable().create('A', d0).add_syst_err('s', [0.1]).create('B', d1))
+assert fails(lambda: pyobs.observable().create('A', d0).add_syst_err('s', [0.1]).create('A', d1, rname='r1'))
 
 # derived observable with ensemble and covariance data
 x = pyobs.observable().create('A', d0) * pyobs.observable().create_from_cov('c', 1.0, 0.1)
-assert fails(lambda: x.create('B', d1))
+assert fails(lambda: x.create('A', d1, rname='r1'))
 assert fails(lambda: x.create_from_cov('d', 1.0, 0.1))
 
-# derived observable with only ensemble data: new ensemble can be added
-y = pyobs.observable().create('A', d0) * 2.0
-y.create('B', d1)
-assert y.ename == ['A', 'B']
+# a different ensemble cannot be added (also to derived observables)
+assert fails(lambda: pyobs.observable().create('A', d0).create('B', d1))
+assert fails(lambda: (pyobs.observable().create('A', d0) * 2.0).create('B', d1))
 
 # repeated create with a different shape
 d2 = rng.markov_chain(0.5, 0.01**2, 4.0, 1000).flatten()
-assert fails(lambda: pyobs.observable().create('A', d0).create('B', d2, shape=(2,)))
-pyobs.observable().create('A', d2, shape=(2,)).create('B', d2, shape=(2,))
+assert fails(lambda: pyobs.observable().create('A', d0).create('A', d2, rname='r1', shape=(2,)))
+pyobs.observable().create('A', d2, shape=(2,)).create('A', d2, rname='r1', shape=(2,))
 
 # data types and replicas
 a = pyobs.observable().create('A', [1, 2, 3, 4])
