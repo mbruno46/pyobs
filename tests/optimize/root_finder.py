@@ -27,3 +27,11 @@ dfa = lambda x,a: [1, x, x*x]
 print('\n root')
 x0 = pyobs.optimize.root_scalar(interp.coeff, lambda x,a: f(x,a), dfx, dfa, bracket=[min(x),max(x)])
 print(x0)
+
+print("\nFind root of f(x) = x - a:")
+f = lambda x, a: x - a[0]
+dfx = lambda x, a: 1
+dfa = lambda x, a: [-1]
+x0 = pyobs.optimize.root_scalar(yobs[0], f, dfx, dfa, x0=yobs[0].mean*0.9)
+print(f"found root x0={str(x0)[:-1]} (compare with a={str(yobs[0])[:-1]})")
+print(f"the error of x0-a={str(x0 - yobs[0])[:-1]} should vanish")
